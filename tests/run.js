@@ -479,6 +479,24 @@ test('Aİ: nokta Otomatik seçilirse en az kişisi olan noktaya atanır; seçilm
   ok(/Otomatik seçtin/.test(why), 'gerekçe yok');
 });
 
+test('Aİ önizleme: serbest noktaya yazılanlar görevsiz değil, serbest noktalarında görünür; bölge noktasına da yazılmaz', async (p) => {
+  const ok0 = await p.evaluate(() => { var pts = agItems(D, 't', 0); if (!pts.length) return false; var id = nid(); S.gi.t[2] = S.gi.t[2] || []; S.gi.t[2].push({ id: id, t: 'Serbest Önizle', off: false });
+    for (var q = 0; q < N; q++) S.w[wk][q][D] = ''; [1, 2, 3].forEach(q => S.w[wk][q][D] = '1');
+    S.gl[lkey(wk, D, 't', 2)] = [id]; S.gp[pkey(wk, D, 't', 2, id)] = [1, 2];
+    S.ag.fx[wk + '|' + D] = [{ p: 2, r: 0, s: false, id: pts[0], more: [], chief: false, nk: 0, ns: 1, pv: 1, pend: 1 }]; save(); return true });
+  if (!ok0) return;
+  await openAi(p); await preview(p);
+  const r = await p.evaluate(() => { var free = [...document.querySelectorAll('.agov .agprev .agreg')].map(x => x.textContent);
+    var fr = free.find(t => /Serbest Noktalar/.test(t)) || '', g = free.filter(t => !/Serbest Noktalar/.test(t)).join('|');
+    var gl = (/görevsiz\)(.*)$/.exec(g) || ['', ''])[1];
+    return { fr, gl, n1: pn(1), n2: pn(2), onPt: agItems(D, 't', 0).some(id => (S.gp[pkey(wk, D, 't', 0, id)] || []).indexOf(2) > -1) } });
+  ok(r.fr.indexOf(r.n1) > -1 && r.fr.indexOf(r.n2) > -1, 'serbest bölümünde yok: ' + r.fr);
+  ok(r.gl.indexOf(r.n1) < 0 && r.gl.indexOf(r.n2) < 0, 'görevsiz listesinde: ' + r.gl);
+  await p.evaluate(() => document.querySelector('.agov .agok').click()); await p.waitForTimeout(200);
+  const after = await p.evaluate(() => agItems(D, 't', 0).some(id => (S.gp[pkey(wk, D, 't', 0, id)] || []).indexOf(2) > -1));
+  ok(!after, 'serbest noktadaki kişi bölge noktasına da yazıldı');
+});
+
 test('izin eşleşmesi: sunucu hesabı uygulanır, geçmiş günler değişmez', async (p) => {
   const r = await p.evaluate(() => {
     var now = new Date(), cw = -1; for (var w = 0; w < S.w.length; w++) { var a = isoD(w, 0), b = isoD(w, 6), t = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2); if (a <= t && t <= b) cw = w }
