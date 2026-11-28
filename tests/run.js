@@ -410,9 +410,9 @@ test('Serbest noktalar: Data\'da ayrı liste; iki bölgeden de kişi seçilir, W
 test('Aİ Noktalar: serbest noktaya kişi seçilir, Aİ o kişiyi başka noktaya göndermez', async (p) => {
   const id = await p.evaluate(() => { var id = nid(); S.gi.t[2] = S.gi.t[2] || []; S.gi.t[2].push({ id: id, t: 'Serbest A', off: false }); save(); return id });
   await openAi(p);
-  const q = await p.evaluate((id) => { var sl = document.querySelector('.agov .agfps select[data-id="' + id + '"]'); if (!sl) return -1; var q = +sl.options[1].value; sl.value = String(q); sl.onchange(); return q }, id);
+  const q = await p.evaluate((id) => { var o = document.querySelector('.agov .agfps [data-fo="' + id + '"]'); if (!o) return -1; o.click(); var b = document.querySelector('.agov .agfps [data-fp^="' + id + '|"]'); var q = +b.dataset.fp.split('|')[1]; b.click(); return q }, id);
   ok(q >= 0, 'Aİ\'de Noktalar bölümü yok');
-  const r = await p.evaluate((a) => ({ gp: gpl(wk, D, 't', 2, a.id), chip: !!document.querySelector('.agov .agfc') }), { id, q });
+  const r = await p.evaluate((a) => ({ gp: gpl(wk, D, 't', 2, a.id), chip: !!document.querySelector('.agov .agfps [data-fd]') }), { id, q });
   eq(r.gp, [q]); ok(r.chip, 'seçilen kişi görünmüyor');
   await preview(p); await p.evaluate(() => document.querySelector('.agov .agok').click()); await p.waitForTimeout(200);
   const after = await p.evaluate((a) => ({ other: [0, 1].some(r => (S.gl[lkey(wk, D, 't', r)] || []).some(i => gpl(wk, D, 't', r, i).indexOf(a.q) > -1)), kept: gpl(wk, D, 't', 2, a.id), pts: [0, 1].reduce((n, r) => n + (S.gl[lkey(wk, D, 't', r)] || []).length, 0) }), { id, q });
