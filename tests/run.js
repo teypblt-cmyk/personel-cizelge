@@ -512,7 +512,7 @@ test('Saatli serbest nokta ara görevdir: kişi bölge noktasında kalır, Whats
   const r2 = await p.evaluate(() => ({ pt: gpl(wk, D, 't', 1, __pt), fr: gpl(wk, D, 't', 2, __a), txt: buildText(wk, D), n1: pn(1) }));
   ok(r1.pt.indexOf(1) > -1 && r1.pt.indexOf(2) < 0, 'seçimden sonra: ' + JSON.stringify(r1));
   ok(r2.pt.indexOf(1) > -1 && r2.pt.indexOf(2) < 0, 'uygula sonrası bölge noktası: ' + JSON.stringify(r2.pt)); eq(r2.fr, [1]);
-  ok(r2.txt.indexOf(r2.n1 + ' (15:00-18:00 Kongre merkezi)') > -1, 'WhatsApp notu yok:\n' + r2.txt);
+  ok(r2.txt.indexOf('Kongre merkezi') > -1 && r2.txt.indexOf(r2.n1 + ' (') < 0, 'isim yanında parantez var:\n' + r2.txt);
 });
 
 test('izin eşleşmesi: sunucu hesabı uygulanır, geçmiş günler değişmez', async (p) => {
