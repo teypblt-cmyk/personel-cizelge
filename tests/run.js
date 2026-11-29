@@ -497,6 +497,24 @@ test('Aİ önizleme: serbest noktaya yazılanlar görevsiz değil, serbest nokta
   ok(!after, 'serbest noktadaki kişi bölge noktasına da yazıldı');
 });
 
+test('Saatli serbest nokta ara görevdir: kişi bölge noktasında kalır, WhatsApp\'ta notla yazılır; saatsiz olan çıkarır', async (p) => {
+  const ok0 = await p.evaluate(() => { var pts = agItems(D, 't', 1); if (!pts.length) return false; window.__pt = pts[0];
+    var a = nid(), b = nid(); window.__a = a; window.__b = b; S.gi.t[2] = S.gi.t[2] || []; S.gi.t[2].push({ id: a, t: 'Kongre merkezi (15:00-18:00)', off: false }, { id: b, t: 'Tam Gün Serbest', off: false });
+    for (var q = 0; q < N; q++) S.w[wk][q][D] = ''; [1, 2, 3].forEach(q => S.w[wk][q][D] = '2');
+    S.gl[lkey(wk, D, 't', 1)] = [pts[0]]; S.gp[pkey(wk, D, 't', 1, pts[0])] = [1, 2];
+    S.ag.fx[wk + '|' + D] = [{ p: 1, r: 1, s: false, id: pts[0], more: [], chief: false, nk: 0, ns: 1, pend: 1 }, { p: 2, r: 1, s: false, id: pts[0], more: [], chief: false, nk: 0, ns: 1, pend: 1 }]; save(); return true });
+  if (!ok0) return;
+  await openAi(p);
+  await p.evaluate(() => { document.querySelector('.agov .agfps [data-fo="' + __a + '"]').click(); document.querySelector('.agov .agfps [data-fp="' + __a + '|1"]').click();
+    document.querySelector('.agov .agfps [data-fo="' + __b + '"]').click(); document.querySelector('.agov .agfps [data-fp="' + __b + '|2"]').click() });
+  const r1 = await p.evaluate(() => ({ pt: gpl(wk, D, 't', 1, __pt), fx: S.ag.fx[wk + '|' + D].map(f => f.p + ':' + f.id) }));
+  await preview(p); await p.evaluate(() => document.querySelector('.agov .agok').click()); await p.waitForTimeout(200);
+  const r2 = await p.evaluate(() => ({ pt: gpl(wk, D, 't', 1, __pt), fr: gpl(wk, D, 't', 2, __a), txt: buildText(wk, D), n1: pn(1) }));
+  ok(r1.pt.indexOf(1) > -1 && r1.pt.indexOf(2) < 0, 'seçimden sonra: ' + JSON.stringify(r1));
+  ok(r2.pt.indexOf(1) > -1 && r2.pt.indexOf(2) < 0, 'uygula sonrası bölge noktası: ' + JSON.stringify(r2.pt)); eq(r2.fr, [1]);
+  ok(r2.txt.indexOf(r2.n1 + ' (15:00-18:00 Kongre merkezi)') > -1, 'WhatsApp notu yok:\n' + r2.txt);
+});
+
 test('izin eşleşmesi: sunucu hesabı uygulanır, geçmiş günler değişmez', async (p) => {
   const r = await p.evaluate(() => {
     var now = new Date(), cw = -1; for (var w = 0; w < S.w.length; w++) { var a = isoD(w, 0), b = isoD(w, 6), t = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2); if (a <= t && t <= b) cw = w }
