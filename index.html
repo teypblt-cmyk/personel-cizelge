@@ -2016,6 +2016,8 @@ var _ptc=null;function ptOn(w,d,p){if(!_ptc){_ptc={};setTimeout(function(){_ptc=
  return !!_ptc[w+'|'+d+'|'+p]}
 function gcount(k,r,n,p){var c=0;for(var w=0;w<S.w.length;w++)for(var d=0;d<7;d++)if(gpl(w,d,k,r,n).indexOf(p)>-1)c++;return c}
 var _cw=0,_cd=0;
+/* Kişinin bu noktaya en son gittiği gün (cur gününden önce); hiç gitmediyse -1 */
+function glast(k,r,n,p,cur){for(var x=cur-1;x>=0;x--){var w=Math.floor(x/7),d=x%7;if(w<S.w.length&&gpl(w,d,k,r,n).indexOf(p)>-1)return x}return -1}
 function gtotal(k,p){var c=0;Object.keys(S.gl).forEach(function(lk){var a=lk.split('|');if(a[2]!==k)return;(S.gl[lk]||[]).forEach(function(n){if(gpl(+a[0],+a[1],k,+a[3],n).indexOf(p)>-1)c++})});return c}
 function pcount(k,r,n,p){return k==='t'?gtotal('t',p):gcount(k,r,n,p)}
 function plab(k,r,n,p,sh){return 'T'+gtotal(k,p)+' · '+gcount(k,r,n,p)}
@@ -2920,8 +2922,8 @@ function agOpen(d){
   var onPt={};[0,1,2].forEach(function(r){(S.gl[lkey(wk,d,'t',r)]||[]).forEach(function(id){gpl(wk,d,'t',r,id).forEach(function(q){onPt[q]=1})})});
   bx.innerHTML=ids.map(function(id){var ps=gpl(wk,d,'t',2,id).slice().sort(cmpP),h='<div class="agpts"><div class="agrow agpt"><label class="agw">'+esc(agName('t',2,id))+'</label><b class="agpn agpc0">'+ps.length+'</b></div></div>';
    h+=ps.map(function(q){var v=S.w[wk][q][d];return '<div class="agfr"><div class="agfl"><div class="agwho"><span class="agnm">'+esc(pn(q))+'</span></div>'+(v==='1'||v==='2'?'<span class="agfrg r'+(+v-1)+'">'+esc(rn(+v-1))+'</span>':'')+'</div><button type="button" data-fd="'+id+'|'+q+'" aria-label="Çıkar">×</button></div>'}).join('');
-   if(fpOpen===id){var cand=[];for(var q=0;q<N;q++)if(!isLv(S.w[wk][q][d])&&ps.indexOf(q)<0&&pn(q).trim())cand.push({p:q,c:gcount('t',2,id,q),t:gtotal('t',q)});
-    cand.sort(function(a,b){return (a.c-b.c)||(a.t-b.t)||(a.p-b.p)});
+   if(fpOpen===id){var cand=[];for(var q=0;q<N;q++)if(!isLv(S.w[wk][q][d])&&ps.indexOf(q)<0&&pn(q).trim())cand.push({p:q,c:gcount('t',2,id,q),l:glast('t',2,id,q,wk*7+d),t:gtotal('t',q)});
+    cand.sort(function(a,b){return (a.c-b.c)||(a.l-b.l)||(a.t-b.t)||(a.p-b.p)});
     h+='<div class="agpick"><b>Kim? · '+esc(agName('t',2,id))+'</b>'+cand.map(function(x){return '<button type="button" class="ptb" data-a="fpick" data-fp="'+id+'|'+x.p+'"><span>'+esc(pn(x.p))+(onPt[x.p]?' <small>📍 başka noktada</small>':'')+'</span><em>'+x.c+' kez</em></button>'}).join('')+'<button type="button" data-fx="1" data-a="fx" class="agx">'+agIco('no','İptal')+'</button></div>'}
    else h+='<button type="button" class="agadd" data-fo="'+id+'">+ Personel ekle</button>';
    return '<div class="agfpt">'+h+'</div>'}).join('');
@@ -3243,8 +3245,8 @@ function buildDay(d){
     arr.forEach(function(p){t+='<div class="chip" data-p="'+p+'">'+(k==='t'?'<div class="cgh" title="Sürükle" aria-label="Sürükle">'+IC(GRIPI)+'</div>':'')+avh(p)+'<span>'+esc(pn(p))+' <small class="sm">'+plab(k,r,n,p)+'</small></span><button data-r="'+p+'" aria-label="Kaldır">×</button></div>'});
     var av='';for(var p=0;p<N;p++)if(arr.indexOf(p)<0&&(k==='s'?!isLv(S.w[wk][p][d]):inReg(S.w[wk][p][d],r)))av+='<option value="'+p+'"'+(k==='s'?(ptSet[p]?' data-c="r"':S.w[wk][p][d]===String(r+1)?' data-c="g"':''):(ptSet[p]?' data-c="r"':''))+' data-i="'+pIcons(p,d)+'">'+esc(pn(p))+' ('+plab(k,r,n,p)+')</option>';
     var hint='';if(!av&&arr.length<1){hint='<div class="sm">'+(k==='s'?'Seçilebilecek personel yok (hepsi izinli ya da noktada görevli).':(r===2?'Görev çizelgesinde bölgelere kimse yazılmamış.':'Görev çizelgesinde '+esc(rn(r))+' bölgesine kimse yazılmamış.'))+'</div>'}
-    var pk2='';if(k==='t'){var cnd=[];for(var p=0;p<N;p++)if(arr.indexOf(p)<0&&inReg(S.w[wk][p][d],r))cnd.push({p:p,c:gcount(k,r,n,p),t:gtotal(k,p)});
-     cnd.sort(function(a,b){return (a.c-b.c)||(a.t-b.t)||(a.p-b.p)});
+    var pk2='';if(k==='t'){var cnd=[];for(var p=0;p<N;p++)if(arr.indexOf(p)<0&&inReg(S.w[wk][p][d],r))cnd.push({p:p,c:gcount(k,r,n,p),l:glast(k,r,n,p,wk*7+d),t:gtotal(k,p)});
+     cnd.sort(function(a,b){return (a.c-b.c)||(a.l-b.l)||(a.t-b.t)||(a.p-b.p)});
      if(cnd.length)pk2='<button type="button" class="agadd ppk">+ Personel seç</button><div class="agpick ppl" hidden><b>Kim gitsin?</b>'+cnd.map(function(x){return '<button type="button" data-a="pick" data-v="'+x.p+'"><span>'+esc(pn(x.p))+(ptSet[x.p]?' <small class="sm">📍 başka noktada</small>':'')+'</span><em>'+x.c+' kez</em></button>'}).join('')+'<button type="button" data-a="x" class="agx">İptal</button></div>'}
     el.innerHTML=t+hint+(k==='t'?pk2:(av&&arr.length<1?'<select class="add"><option value="">+ Personel seç</option>'+av+'</select>':''));
     var ppk=el.querySelector('.ppk'),ppl=el.querySelector('.ppl');if(ppk){ppk.onclick=function(){ppl.hidden=false;ppk.hidden=true};

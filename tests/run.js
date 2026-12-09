@@ -515,6 +515,19 @@ test('Saatli serbest nokta ara görevdir: kişi bölge noktasında kalır, Whats
   ok(r2.txt.indexOf('Kongre merkezi') > -1 && r2.txt.indexOf(r2.n1 + ' (') < 0, 'isim yanında parantez var:\n' + r2.txt);
 });
 
+test('Nokta personel listesi: en az giden üstte; eşitse en uzun süredir gitmeyen üstte', async (p) => {
+  const r = await p.evaluate(() => { while (S.w.length < 3) { S.w.push(S.w[0].map(x => x.map(() => ''))) } fitN();
+    var id = nid(); S.gi.t[2] = S.gi.t[2] || []; S.gi.t[2].push({ id: id, t: 'Sıra Test', off: false });
+    Object.keys(S.gl).forEach(k => { if (k.split('|')[2] === 't') delete S.gl[k] }); S.gp = {};
+    var put = (w, d, ps) => { S.gl[lkey(w, d, 't', 2)] = [id]; S.gp[pkey(w, d, 't', 2, id)] = ps };
+    put(0, 0, [3]); put(0, 2, [1]); put(0, 4, [5]); put(1, 0, [5]);
+    wk = 2; var d = 0; for (var q = 0; q < N; q++) S.w[2][q][d] = ''; [1, 3, 5, 6].forEach(q => S.w[2][q][d] = q % 2 ? '1' : '2'); S.w[2][6][d] = '2';
+    S.gl[lkey(2, d, 't', 2)] = [id]; save(); buildGV();
+    var rec = [...document.querySelectorAll('#gvd0 .reg.g3 .rec')].find(x => /Sıra Test/.test(x.textContent));
+    return [...rec.querySelectorAll('[data-a="pick"]')].map(b => +b.dataset.v) });
+  eq(r.slice(0, 4), [6, 3, 1, 5]);
+});
+
 test('izin eşleşmesi: sunucu hesabı uygulanır, geçmiş günler değişmez', async (p) => {
   const r = await p.evaluate(() => {
     var now = new Date(), cw = -1; for (var w = 0; w < S.w.length; w++) { var a = isoD(w, 0), b = isoD(w, 6), t = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2); if (a <= t && t <= b) cw = w }
