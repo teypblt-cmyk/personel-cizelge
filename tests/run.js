@@ -214,7 +214,43 @@ test('Aİ: uygulanmamış elle girişler kapatıp açınca kaybolmaz', async (p)
   await openAi(p); await cmd(p, 'Bahçelievlerin şefi Abdullah Şahin görev verme');
   await openAi(p);
   const f = await p.evaluate(() => (S.ag.fx[wk + '|' + D] || []).filter(f => f.p === 0)[0] || null);
-  ok(f, 'kayıt kayboldu'); eq([f.r, f.chief, f.s, f.id], [0, true, false, null]);
+  ok(f, 'kayıt kayboldu'); eq([f.r, f.chief, f.s, f.id], [0, false, false, null]);
+});
+
+test('Aİ: şef seçimi yok, sistem kimseyi şef yazmaz', async (p) => {
+  await openAi(p);
+  const r = await p.evaluate(() => ({ sel: !!document.querySelector('.agov select[data-a="chief"]'), badge: !!document.querySelector('.agov .agsf') }));
+  ok(!r.sel, 'ŞEF seçimi hâlâ var'); ok(!r.badge, 'ŞEF etiketi hâlâ var');
+});
+
+test('raporlu işaretlenen kişi o günkü okul, nokta ve Aİ listesinden çıkar', async (p) => {
+  const r = await p.evaluate(() => {
+    var pre = wk + '|' + D + '|';
+    S.w[wk][3][D] = '2'; S.w[wk][4][D] = '2';
+    S.gl[pre + 't|1'] = [T.fatih]; S.gp[pre + 't|1|' + T.fatih] = [3, 4];
+    S.gl[pre + 's|1'] = [T.B[0]]; S.gp[pre + 's|1|' + T.B[0]] = [3];
+    S.ag.fx[wk + '|' + D] = [{ p: 3, r: 1, s: true, sid: T.B[0], sr: 1, id: T.fatih, more: [], chief: false, nk: 0, ns: 0 }];
+    tab = 'izin'; show(); lvType = 'R';
+    document.querySelector('#lvt .lv[data-p="3"][data-d="' + D + '"]').click();
+    return { cell: S.w[wk][3][D], pt: gpl(wk, D, 't', 1, T.fatih), sc: gpl(wk, D, 's', 1, T.B[0]), fx: S.ag.fx[wk + '|' + D].length, txt: buildText(wk, D), n3: pn(3) };
+  });
+  eq(r.cell, 'R'); eq(r.pt, [4], 'noktada kaldı'); eq(r.sc, [], 'okulda kaldı'); eq(r.fx, 0, 'Aİ listesinde kaldı');
+  ok(r.txt.indexOf(r.n3) < 0, 'WhatsApp metninde kaldı');
+});
+
+test('izin uygulamasından gelen rapor kişiyi o günkü noktadan çıkarır', async (p) => {
+  const r = await p.evaluate(() => {
+    var td = new Date().toISOString().slice(0, 10);
+    while (isoD(S.w.length - 1, 6) < td) S.w.push(Array(N).fill(0).map(function () { return Array(7).fill('') }));
+    var last = S.w.length - 1, pre = last + '|6|';
+    S.w[last][7][6] = '2'; S.gl[pre + 't|1'] = [T.fatih]; S.gp[pre + 't|1|' + T.fatih] = [7, 8];
+    var staff = [{ id: 8, name: S.names[7] }], srv = {};
+    for (var w = 0; w < S.w.length; w++) srv[w] = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return { ds: isoD(w, i), fixed: w === last && i === 6 ? [{ staff_id: 8, type: 'R' }] : [], ok: [] } });
+    izinBirlestir(staff, [], {}, srv);
+    return { fut: isoD(last, 6) >= new Date().toISOString().slice(0, 10), cell: S.w[last][7][6], pt: gpl(last, 6, 't', 1, T.fatih) };
+  });
+  ok(r.fut, 'test haftası geçmişte');
+  eq(r.cell, 'R'); eq(r.pt, [8], 'noktada kaldı');
 });
 
 test('Aİ: önizlemede isme dokununca "neden" gerekçesi açılır', async (p) => {
