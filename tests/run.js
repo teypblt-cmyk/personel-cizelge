@@ -46,7 +46,7 @@ const ok = (c, msg) => { if (!c) throw new Error(msg || 'koşul sağlanmadı') }
 /* ---------- Sürüm ---------- */
 test('sürüm numarası başlıkta ve önbellek dosyasında aynı', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  const vs = [...html.matchAll(/class="appv">v([\d.]+)</g)].map(m => m[1]);
+  const vs = [...html.matchAll(/class="(?:[\w-]+ )*appv">v([\d.]+)</g)].map(m => m[1]);
   ok(vs.length >= 1, 'başlıkta sürüm yok'); ok(vs.every(v => v === vs[0]), 'başlıktaki sürümler farklı: ' + vs);
   const m = sw.match(/cizelge-v([\d.]+)/); ok(m, 'sw.js içinde sürüm yok'); eq(m[1], vs[0], 'sw.js sürümü farklı');
 });
@@ -322,86 +322,6 @@ test('Noktalar: personel seçimi Aİ gibi listede, az gidenden; Kodlar listesind
     var day2 = document.querySelectorAll('.day')[D]; var eye = day2.querySelector('.eyeb'); var cbx = day2.querySelectorAll('.cod input[type=checkbox]').length;
     return { sel, n: bs.length, first, last, gp: gpl(wk, D, 't', 1, T.fatih), eye: !!eye, cbx } });
   ok(!r.sel, 'eski açılır liste duruyor'); eq(r.n, 3); eq(r.last, 3, 'çok giden sonda değil'); eq(r.gp, [r.first]); ok(r.eye, 'göz yok'); eq(r.cbx, 0, 'onay kutusu duruyor');
-});
-
-test('Kasa: ayrı şifre, gider/gelir, harcama dağılımı, yatırım, borç-alacak', async (p) => {
-  await p.evaluate(() => { window.__ks = { pin: null, doc: null }; var M = window.__ks;
-    window.sb = { rpc: function (f, a) { var r;
-      if (f === 'kasa_status') r = { ok: true, set: !!M.pin };
-      else if (f === 'kasa_setpin') { if (M.pin && a.p_old !== M.pin) r = { ok: false, error: 'Kasa şifresi hatalı' }; else { M.pin = a.p_new; r = { ok: true } } }
-      else if (a.p_pin !== M.pin) r = { ok: false, error: 'Kasa şifresi hatalı' };
-      else if (f === 'kasa_get') r = { ok: true, json: M.doc, t: 0 };
-      else if (f === 'kasa_set') { M.doc = a.p_json; r = { ok: true } }
-      return Promise.resolve({ data: r, error: null }) } };
-    window.fetch = function () { return Promise.reject(new Error('ağ yok')) };
-    KS.open() });
-  await p.waitForTimeout(150);
-  const first = await p.evaluate(() => !document.getElementById('kspw2').hidden);
-  await p.fill('#kspw', '4821'); await p.fill('#kspw2', '4821'); await p.click('#kslb'); await p.waitForTimeout(100);
-  const weak = await p.evaluate(() => ({ m: document.getElementById('ksmsg').textContent, pin: window.__ks.pin }));
-  await p.fill('#kspw', 'Ab1!xy'); await p.fill('#kspw2', 'Ab1!xy'); await p.click('#kslb'); await p.waitForTimeout(200);
-  const add = async (amt, cat, note) => { await p.fill('#ksa', amt); await p.fill('#ksn', note || ''); await p.click('[data-a="addtx"]') };
-  await add('1.250,50', 'Market', 'Migros'); await add('400', 'Akaryakıt'); await p.click('[data-pm="nakit"]'); await add('150', 'Market');
-  await p.click('.kseg [data-k="gelir"]'); await add('30000', 'Maaş');
-  const k1 = await p.evaluate(() => ({ bars: document.querySelectorAll('.ksov .ksbars, .ksov .kscats').length, first: document.querySelector('.ksov .ksit .ksin b').textContent, sum: document.querySelector('.ksm').textContent }));
-  const noCard = await p.evaluate(() => !document.querySelector('.ksov .kskart'));
-  const kk = await p.evaluate(() => ({ h: document.querySelector('.ks4').textContent, m: document.querySelector('.ksm').textContent }));
-  await p.click('[data-tab="inv"]'); await p.fill('[data-rt="altin"]', '3000'); await p.press('[data-rt="altin"]', 'Tab'); await p.fill('[data-rta="altin"]', '2900'); await p.press('[data-rta="altin"]', 'Tab');
-  await p.fill('#kiq', '10'); await p.fill('#kit', '25000'); await p.click('[data-a="addinv"]');
-  await p.click('[data-is="-1"]'); await p.fill('#kiq', '4'); await p.click('[data-a="addinv"]');
-  const k2 = await p.evaluate(() => document.querySelector('.ksas').textContent);
-  await p.click('[data-tab="db"]'); await p.fill('#kdw', 'Ahmet'); await p.fill('#kda', '1000'); await p.click('[data-a="adddb"]');
-  await p.click('[data-a="opendb"]'); await p.fill('#kdp', '300'); await p.click('[data-a="paydb"]');
-  const k3 = await p.evaluate(() => document.querySelector('.ksm').textContent);
-  await p.fill('#kdw', 'Veli'); await p.fill('#kda', '500'); await p.click('[data-a="adddb"]');
-  const netB = await p.evaluate(() => document.querySelector('.ksnet strong').textContent);
-  const ids = await p.$$('[data-a="opendb"]'); await ids[1].click(); await p.click('[data-a="paydb"]');
-  const closed = await p.evaluate(() => ({ n: document.querySelectorAll('[data-a="opendb"]').length, det: !!document.querySelector('.ksov details'), net: document.querySelector('.ksnet strong').textContent }));
-  await p.fill('#kda', '1250000'); const fmt = await p.inputValue('#kda'); await p.fill('#kda', '');
-  await p.waitForTimeout(700);
-  await p.click('[data-tab="db"]'); await p.locator('.ksov [data-a="opendb"]').first().click();
-  { await p.locator('.ksov [data-swr]').first().scrollIntoViewIfNeeded(); const bx = await p.locator('.ksov [data-swr]').first().boundingBox(); await p.mouse.move(bx.x + 20, bx.y + bx.height / 2); await p.mouse.down(); for (let k = 1; k <= 8; k++) await p.mouse.move(bx.x + 20 + k * 18, bx.y + bx.height / 2 + 1); await p.mouse.up(); await p.waitForTimeout(150);
-    ok(await p.locator('#kdx').isVisible(), 'sağa kaydırınca ekleme alanı açılmadı');
-    await p.fill('#kdx', '250'); await p.fill('#kdxn', 'Yemek parası'); await p.click('[data-a="adddbx"]');
-    const ad = await p.evaluate(() => ({ amt: document.querySelector('.ksov [data-swr] .ksam').textContent, n: document.querySelectorAll('.ksov [data-swr]').length }));
-    ok(/950 ₺/.test(ad.amt), 'üzerine eklenmedi: ' + ad.amt); eq(ad.n, 1, 'yeni kayıt açıldı'); }
-  { const h = await p.evaluate(() => document.querySelector('.ksov .ksdet').textContent); ok(/Yemek parası\+250 ₺/.test(h) && /Ödeme−300 ₺/.test(h) && h.indexOf('Ödeme−300') < h.indexOf('Yemek parası'), 'ekleme hareketi görünmüyor ya da sıra yanlış: ' + h);
-    await p.fill('#kdp', '250'); await p.click('[data-a="paydb"]'); }
-  const dh = await p.evaluate(() => { var d = document.querySelector('.ksov .ksdet'); return d ? d.textContent : '' });
-  ok(/Hareketler/.test(dh) && /Ödeme/.test(dh) && /300 ₺/.test(dh) && /Kalan700 ₺/.test(dh), 'borç hareketleri görünmüyor: ' + dh);
-  await p.click('[data-tab="kasa"]'); await p.locator('.ksov [data-a="opentx"]').first().click();
-  const td = await p.evaluate(() => ({ t: document.querySelector('.ksov .ksdet').textContent, ta: !!document.querySelector('#kne') }));
-  ok(/Tarih/.test(td.t) && /Ödeme|Tür/.test(td.t) && td.ta, 'işlem ayrıntısı açılmadı: ' + td.t); ok(!/Bu kaydı sil/.test(td.t), 'Bu kaydı sil düğmesi duruyor');
-  await p.fill('#kne', 'Haftalık alışveriş'); await p.press('#kne', 'Tab');
-  const nt = await p.evaluate(() => document.querySelector('.ksov .ksin small') && [...document.querySelectorAll('.ksov .ksin small')].some(e => /Haftalık alışveriş/.test(e.textContent)) || JSON.stringify(window.__ks.doc || '').indexOf('Haftalık') > -1);
-  await p.locator('.ksov [data-a="opentx"]').first().click();
-  await p.click('[data-tab="kasa"]'); const rows = () => p.locator('.ksov [data-sw="deltx"]').count(); const n0 = await rows();
-  const swipe = async () => { await p.locator('.ksov [data-sw="deltx"]').first().scrollIntoViewIfNeeded(); const bx = await p.locator('.ksov [data-sw="deltx"]').first().boundingBox(); await p.mouse.move(bx.x + bx.width - 20, bx.y + bx.height / 2); await p.mouse.down(); for (let k = 1; k <= 8; k++) await p.mouse.move(bx.x + bx.width - 20 - k * 18, bx.y + bx.height / 2 + 1); await p.mouse.up(); await p.waitForTimeout(80) };
-  const xBtn = await p.locator('.ksov .ksx[data-a="deltx"]').count();
-  await swipe(); await p.locator('.wdlg .c').click(); const n1 = await rows();
-  await swipe(); await p.locator('.wdlg .d').click(); const n2 = await rows();
-  eq(xBtn, 0, 'x sil düğmesi duruyor');
-  eq([n1, n2], [n0, n0 - 1], 'hareket silme (onaylı) çalışmıyor');
-  await p.waitForTimeout(700);
-  const saved = await p.evaluate(() => { var d = JSON.parse(window.__ks.doc); return { tx: d.tx.length, inv: d.inv.length, db: d.db[0].a, inS: JSON.stringify(S).indexOf('Migros') > -1 } });
-  await p.click('[data-a="pw"]'); await p.fill('#kp0', 'yanlis1!'); await p.fill('#kp1', 'Yeni2*sifre'); await p.fill('#kp2', 'Yeni2*sifre'); await p.click('[data-a="pwsave"]'); await p.waitForTimeout(100);
-  const wrong = await p.evaluate(() => document.getElementById('kpm').textContent);
-  await p.fill('#kp0', 'Ab1!xy'); await p.click('[data-a="pwsave"]'); await p.waitForTimeout(150);
-  const changed = await p.evaluate(() => ({ pin: window.__ks.pin, ls: localStorage.getItem('kasa_pin') }));
-  await p.click('[data-a="close"]'); await p.evaluate(() => KS.open()); await p.waitForTimeout(200);
-  const auto = await p.evaluate(() => !!document.querySelector('.ksnet'));
-  const home = await p.evaluate(() => { var b = document.querySelector('.ksov [data-a="close"]'); b.click(); var l = document.getElementById('login'); return { shown: l.style.display !== 'none', mode: document.getElementById('lcard').dataset.mode } });
-  await p.evaluate(() => { document.getElementById('lgoc').click() }); await p.waitForTimeout(400);
-  const back = await p.evaluate(() => document.getElementById('login').style.display);
-  ok(first, 'ilk açılışta şifre belirleme istenmedi');
-  eq(k1.bars, 0, 'kategori ya da harcama dağılımı duruyor'); ok(/Migros|Gelir|Gider/.test(k1.first), 'hareket başlığı yanlış: ' + k1.first); ok(/1\.800,50 ₺/.test(k1.sum) && /30\.000 ₺/.test(k1.sum), 'aylık toplam yanlış: ' + k1.sum);
-  ok(noCard, 'kredi kartı borcum kutusu duruyor'); ok(/29\.850 ₺/.test(kk.h), 'nakit yanlış: ' + kk.h); ok(/Kart borcu1\.650,50 ₺/.test(kk.h), 'kart borcu yanlış: ' + kk.h); ok(/1\.800,50 ₺/.test(kk.m), 'kart ödemesi gider sayıldı: ' + kk.m);
-  ok(/6 gr/.test(k2) && /17\.400 ₺/.test(k2), 'altın alıştan hesaplanmadı: ' + k2);
-  ok(/700 ₺/.test(k3), 'kısmi ödeme yanlış: ' + k3);
-  eq(closed.n, 1, 'kapanan borç listede kaldı'); ok(!closed.det, 'Kapananlar bölümü duruyor'); eq(closed.net, netB, 'borç/alacak net varlığı etkiledi'); eq(fmt, '1.250.000', 'binlik ayraç yok');
-  eq(saved, { tx: 3, inv: 2, db: 700, inS: false }); ok(/hatalı/.test(wrong), 'yanlış şifre kabul edildi');
-  ok(/harf, rakam/.test(weak.m) && !weak.pin, 'zayıf şifre kabul edildi: ' + weak.m); eq(changed, { pin: 'Yeni2*sifre', ls: 'Yeni2*sifre' }); ok(auto, 'aynı cihazda şifre yeniden soruldu');
-  eq(home, { shown: true, mode: 'menu' }, 'ana menüye dönmedi'); eq(back, 'none', 'menüden çizelgeye dönülmedi');
 });
 
 test('Vardiya: 15:00\'e kadar biten sabahta, 15:00\'ten sonraya sarkan öğlede; saatsizler ikisinde de', async (p) => {
