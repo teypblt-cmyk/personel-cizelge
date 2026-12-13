@@ -485,6 +485,16 @@ test('Nokta personel listesi: en az giden üstte; eşitse en uzun süredir gitme
   eq(r.slice(0, 4), [3, 1, 6, 5]);
 });
 
+test('Aynı kodlu iki kişi (motor + artçı): kod bir kez, isimler alt alta; biri izinliyse kodda tek kişi', async (p) => {
+  const r = await p.evaluate(() => { var d = 0, pts = agItems(d, 't', 0).length ? null : null; for (var q = 0; q < N; q++) S.w[wk][q][d] = '';
+    S.codes[1] = '30/99'; S.codes[4] = '30/99'; S.codes[2] = '30/11'; [1, 2, 4].forEach(q => S.w[wk][q][d] = '1');
+    var id = nid(); S.gi.t[0].push({ id: id, t: 'Kod Nokta', off: false }); S.gl[lkey(wk, d, 't', 0)] = [id]; S.gp[pkey(wk, d, 't', 0, id)] = [1, 2, 4]; save();
+    var t1 = buildText(wk, d); delete S.gl[lkey(wk, d, 't', 0)]; S.w[wk][4][d] = 'I'; save(); var t2 = buildText(wk, d);
+    return { t1, t2, n1: pn(1), n4: pn(4) } });
+  ok(r.t1.indexOf('30/99 ' + r.n1 + '\n            ' + r.n4) > -1, 'noktada alt alta değil:\n' + r.t1);
+  ok(r.t2.indexOf('30/99 ' + r.n1) > -1 && r.t2.indexOf('            ' + r.n4) < 0, 'izinde tek kişi değil:\n' + r.t2);
+});
+
 test('izin eşleşmesi: sunucu hesabı uygulanır, geçmiş günler değişmez', async (p) => {
   const r = await p.evaluate(() => {
     var now = new Date(), cw = -1; for (var w = 0; w < S.w.length; w++) { var a = isoD(w, 0), b = isoD(w, 6), t = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2); if (a <= t && t <= b) cw = w }
