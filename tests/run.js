@@ -324,20 +324,21 @@ test('Noktalar: personel seçimi Aİ gibi listede, az gidenden; Kodlar listesind
   ok(!r.sel, 'eski açılır liste duruyor'); eq(r.n, 3); eq(r.last, 3, 'çok giden sonda değil'); eq(r.gp, [r.first]); ok(r.eye, 'göz yok'); eq(r.cbx, 0, 'onay kutusu duruyor');
 });
 
-test('Vardiya: 15:00\'e kadar biten sabahta, 15:00\'ten sonraya sarkan öğlede; saatsizler ikisinde de', async (p) => {
-  const r = await p.evaluate(() => { var d = 0, a = nid(), b = nid(), c = nid(), e = nid();
-    S.gi.s[0].push({ id: a, t: 'Emlak Test\n(08:00-13:10) (13:10-18:00)', off: false }, { id: b, t: 'Sabah Okul (08:40-15:00)', off: false }, { id: c, t: 'Uzun Okul (09:00-17:00)', off: false });
+test('Vardiya: 15:00\'e kadar olan sabahta, 15:00\'ten sonra başlayan öğlede, 15:00\'i aşan (09-17) ikisinde; saatsizler ikisinde', async (p) => {
+  const r = await p.evaluate(() => { var d = 0, a = nid(), b = nid(), c = nid(), g = nid(), e = nid();
+    S.gi.s[0].push({ id: a, t: 'Emlak Test\n(08:00-13:10) (13:10-18:00)', off: false }, { id: b, t: 'Sabah Okul (08:40-15:00)', off: false }, { id: c, t: 'Uzun Okul (09:00-17:00)', off: false }, { id: g, t: 'Akşam Okul (15:00-18:00)', off: false });
     S.gi.t[0].push({ id: e, t: 'Saatsiz Nokta', off: false });
-    S.gl[lkey(wk, d, 's', 0)] = [a, b, c]; S.gl[lkey(wk, d, 't', 0)] = [e]; S.gp[pkey(wk, d, 's', 0, a)] = [1]; S.gp[pkey(wk, d, 's', 0, b)] = [2]; S.gp[pkey(wk, d, 't', 0, e)] = [3]; save();
+    S.gl[lkey(wk, d, 's', 0)] = [a, b, c, g]; S.gl[lkey(wk, d, 't', 0)] = [e]; S.gp[pkey(wk, d, 's', 0, a)] = [1]; S.gp[pkey(wk, d, 's', 0, b)] = [2]; S.gp[pkey(wk, d, 't', 0, e)] = [3]; save();
     var out = {}; ['', 'sb', 'og'].forEach(function (v) { setVrd(v); buildGV(); var day = document.getElementById('gvd0');
-      out[v] = { recs: [...day.querySelectorAll('.gr[data-k="s"] .rec .hd b')].map(x => x.textContent), txt: buildText(wk, d), ai: agItems(d, 's', 0).filter(x => [a, b, c].indexOf(x) > -1).length,
+      out[v] = { recs: [...day.querySelectorAll('.gr[data-k="s"] .rec .hd b')].map(x => x.textContent).filter(x => /Test|Okul/.test(x)), txt: buildText(wk, d), ai: agItems(d, 's', 0).filter(x => [a, b, c, g].indexOf(x) > -1).length,
         on: (day.closest('#p-gv').querySelector('#vrd .on') || {dataset:{}}).dataset.v, n: document.querySelectorAll('#vrd button').length } });
     setVrd(''); buildGV(); return out });
-  eq(r[''].recs.filter(x => /Test|Okul/.test(x)).length, 3); eq(r.sb.recs.filter(x => /Test|Okul/.test(x)), ['Emlak Test (08:00-13:10)', 'Sabah Okul (08:40-15:00)']);
-  const og = r.og.recs.filter(x => /Test|Okul/.test(x));
-  eq(og, ['Emlak Test (13:10-18:00)', 'Uzun Okul (09:00-17:00)']);
-  ok(!/Sabah Okul/.test(r.og.txt) && /Saatsiz Nokta/.test(r.og.txt) && /\(13:10-18:00\)/.test(r.og.txt) && !/08:00-13:10/.test(r.og.txt), 'öğle WhatsApp listesi yanlış:\n' + r.og.txt);
-  ok(/Saatsiz Nokta/.test(r.sb.txt) && /Sabah Okul/.test(r.sb.txt), 'sabah listesi yanlış'); eq(r.og.ai, 2); eq(r.sb.ai, 2); ok(!/Uzun Okul/.test(r.sb.txt) && !/13:10-18:00/.test(r.sb.txt), 'sabah listesinde öğle dilimi var'); eq(r.og.on, 'og'); eq(r.og.n, 2);
+  eq(r[''].recs.length, 4);
+  eq(r.sb.recs, ['Emlak Test (08:00-13:10) (13:10-18:00)', 'Sabah Okul (08:40-15:00)', 'Uzun Okul (09:00-17:00)']);
+  eq(r.og.recs, ['Emlak Test (13:10-18:00)', 'Uzun Okul (09:00-17:00)', 'Akşam Okul (15:00-18:00)']);
+  ok(!/Sabah Okul/.test(r.og.txt) && /Saatsiz Nokta/.test(r.og.txt) && !/08:00-13:10/.test(r.og.txt), 'öğle WhatsApp listesi yanlış:\n' + r.og.txt);
+  ok(/Saatsiz Nokta/.test(r.sb.txt) && /Sabah Okul/.test(r.sb.txt) && !/Akşam Okul/.test(r.sb.txt), 'sabah listesi yanlış:\n' + r.sb.txt);
+  eq(r.og.ai, 3); eq(r.sb.ai, 3); eq(r.og.on, 'og'); eq(r.og.n, 2);
 });
 
 test('Nokta günleri bölge sayısına (B/Y) katılmaz', async (p) => {
