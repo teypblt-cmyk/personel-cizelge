@@ -341,13 +341,13 @@ test('Vardiya: 15:00\'e kadar olan sabahta, 15:00\'ten sonra başlayan öğlede,
   eq(r.og.ai, 3); eq(r.sb.ai, 3); eq(r.og.on, 'og'); eq(r.og.n, 2);
 });
 
-test('Nokta günleri bölge sayısına (B/Y) katılmaz', async (p) => {
+test('Bölge sayısı (B/Y) çizelgede yazılan bölgeden: noktada olunan gün de sayılır', async (p) => {
   const r = await p.evaluate(() => { for (var w = 0; w < S.w.length; w++) for (var d = 0; d < 7; d++) { S.w[w][5][d] = ''; S.w[w][6][d] = '' }
     S.gl = {}; S.gp = {}; var a = nid(); S.gi.t[0].push({ id: a, t: 'Test Nok', off: false });
     S.w[0][5][0] = '1'; S.w[0][5][1] = '1'; S.w[0][5][2] = '2'; S.w[0][6][0] = '2';
     S.gl[lkey(0, 1, 't', 0)] = [a]; S.gp[pkey(0, 1, 't', 0, a)] = [5]; save();
     var st = agStats(6); return { b: tot(5, '1'), y: tot(5, '2'), rc: st.RC['1|5'] || 0, y6: tot(6, '2'), stat: stat(5) } });
-  eq(r.b, 1); eq(r.y, 1); eq(r.rc, 1); eq(r.y6, 1);
+  eq(r.b, 2); eq(r.y, 1); eq(r.rc, 2); eq(r.y6, 1);
 });
 
 test('Serbest noktalar: Data\'da ayrı liste; iki bölgeden de kişi seçilir, WhatsApp\'ta ve bölge sayısında doğru', async (p) => {
@@ -361,7 +361,7 @@ test('Serbest noktalar: Data\'da ayrı liste; iki bölgeden de kişi seçilir, W
     return { lb, names, txt: buildText(wk, d), y: cnt(wk, 2, '2'), ico: pIcons(2, d) } });
   ok(r.lb.some(x => /Serbest Noktalar/.test(x)), 'Data\'da Serbest Noktalar yok: ' + r.lb.join(','));
   ok(r.names.indexOf(1) > -1 && r.names.indexOf(2) > -1, 'iki bölgeden kişi listelenmedi: ' + r.names);
-  ok(/Serbest Test/.test(r.txt), 'WhatsApp listesinde yok'); eq(r.y, 0); ok(/📍/.test(r.ico));
+  ok(/Serbest Test/.test(r.txt), 'WhatsApp listesinde yok'); eq(r.y, 1); ok(/📍/.test(r.ico));
 });
 
 test('Aİ Noktalar: serbest noktaya kişi seçilir, Aİ o kişiyi başka noktaya göndermez', async (p) => {
