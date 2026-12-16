@@ -421,8 +421,9 @@ test('Aİ: bölge kişi sayısı kutusu yok; bölgesizler iki bölgeye eşit da�
 });
 
 test('Aİ: nokta Otomatik seçilirse en az kişisi olan noktaya atanır; seçilmeyen noktaya gitmez; gerekçe gösterilir', async (p) => {
+  await openAi(p);
   const ok0 = await p.evaluate(() => { var ids = agItems(D, 't', 0); if (ids.length < 1) return false; for (var q = 0; q < N; q++) S.w[wk][q][D] = '';
-    [0, 1, 2, 3].forEach(q => S.w[wk][q][D] = '1'); delete S.gl[lkey(wk, D, 't', 0)];
+    [0, 1, 2, 3].forEach(q => S.w[wk][q][D] = '1'); delete S.gl[lkey(wk, D, 't', 0)]; S.ag.sig[wk + '|' + D] = agSig(D);
     S.ag.fx[wk + '|' + D] = [{ p: 1, r: 0, s: false, id: 'auto', ta: 1, more: [], chief: false, nk: 0, ns: 1, pend: 1 }, { p: 2, r: 0, s: false, id: 'auto', more: [], chief: false, nk: 0, ns: 1, pend: 1 }]; save(); return true });
   if (!ok0) return;
   await openAi(p);
@@ -493,6 +494,57 @@ test('Aynı kodlu iki kişi (motor + artçı): kod bir kez, isimler alt alta; bi
     return { t1, t2, n1: pn(1), n4: pn(4) } });
   ok(r.t1.indexOf('30/99 ' + r.n1 + '\n            ' + r.n4) > -1, 'noktada alt alta değil:\n' + r.t1);
   ok(r.t2.indexOf('30/99 ' + r.n1) > -1 && r.t2.indexOf('            ' + r.n4) < 0, 'izinde tek kişi değil:\n' + r.t2);
+});
+
+test('Gerçek Perşembe: Aİ açılışta çizelgeyi gösterir (Melike çift okul), Önizle/Uygula sonrası yeniden Önizle aynı sonucu verir', async (p) => {
+  const F = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'thu.json'), 'utf8'));
+  await p.evaluate((F) => { S.names = F.names.slice(); S.codes = F.codes.slice(); fitN();
+    while (S.w.length < 3) S.w.push(S.w[0].map(x => x.map(() => ''))); fitN();
+    for (var w = 0; w < 3; w++) for (var q = 0; q < N; q++) for (var d = 0; d < 7; d++) S.w[w][q][d] = '';
+    F.w23.forEach((v, q) => S.w[2][q][3] = v);
+    S.gi.s = F.gis; S.gi.t = F.git; S.gl = JSON.parse(JSON.stringify(F.gl)); S.gp = JSON.parse(JSON.stringify(F.gp)); S.co = {};
+    agInit(); S.ag.pairs = F.pairs; S.ag.dp = { '2|3': F.dp }; S.ag.au = { '2|3': F.au }; S.ag.fx = { '2|3': F.fx }; S.ag.last = {};
+    wk = 2; window.D = 3; save() }, F);
+  const snap = () => p.evaluate(() => { var o = {}; Object.keys(S.gp).filter(k => k.indexOf('2|3|') === 0 && (S.gp[k] || []).length).sort().forEach(k => o[k] = S.gp[k].slice().sort((a, b) => a - b)); return JSON.stringify(o) });
+  const row = (L, q) => { var f = L.find(x => x.p === q) || {}; return [f.sid || null].concat(f.more || []).join('+') };
+  await openAi(p);
+  const L0 = await p.evaluate(() => (S.ag.fx['2|3'] || []).map(f => ({ p: f.p, sid: f.sid, more: (f.more || []).map(m => m.id) })));
+  eq(row(L0, 12), 'i28+i29'); eq(row(L0, 1), 'i21'); eq(row(L0, 16), '');
+  const t0 = await snap();
+  await preview(p); await p.evaluate(() => document.querySelector('.agov .agok').click()); await p.waitForTimeout(200);
+  const t1 = await snap();
+  await openAi(p); await preview(p); await p.evaluate(() => document.querySelector('.agov .agok').click()); await p.waitForTimeout(200);
+  const t2 = await snap();
+  ok(JSON.parse(t1)['2|3|s|0|i28'].indexOf(12) > -1 && JSON.parse(t1)['2|3|s|0|i29'].indexOf(12) > -1, 'Melike çift okul kayboldu: ' + t1);
+  eq(t2, t1, 'ikinci Önizle/Uygula farklı sonuç verdi');
+  eq(t1, t0, 'tabloda değişiklik yokken Önizle/Uygula tabloyu değiştirdi');
+});
+
+test('Aİ: Uygula sonrası yeni çift işaretlenince Önizle çifti tek kişiye yazar; kapat-aç elle seçimleri korur; gün kutusundaki değişiklik Aİ\'de görünür', async (p) => {
+  const F = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'thu.json'), 'utf8'));
+  await p.evaluate((F) => { S.names = F.names.slice(); S.codes = F.codes.slice(); fitN();
+    while (S.w.length < 3) S.w.push(S.w[0].map(x => x.map(() => ''))); fitN();
+    for (var w = 0; w < 3; w++) for (var q = 0; q < N; q++) for (var d = 0; d < 7; d++) S.w[w][q][d] = '';
+    F.w23.forEach((v, q) => S.w[2][q][3] = v);
+    S.gi.s = F.gis; S.gi.t = F.git; S.gl = JSON.parse(JSON.stringify(F.gl)); S.gp = JSON.parse(JSON.stringify(F.gp)); S.co = {};
+    agInit(); S.ag.pairs = F.pairs.concat([['i21', 'i28']]); S.ag.dp = { '2|3': F.dp }; S.ag.au = { '2|3': F.au }; S.ag.fx = {}; S.ag.last = {}; S.ag.sig = {};
+    wk = 2; window.D = 3; save() }, F);
+  await openAi(p);
+  await p.evaluate(() => { var i = S.ag.pairs.findIndex(x => x[0] === 'i21' && x[1] === 'i28'); var c = document.querySelector('.agov .agpr input[data-i="' + i + '"]'); c.checked = true; c.onchange() });
+  await preview(p); await p.evaluate(() => document.querySelector('.agov .agok').click()); await p.waitForTimeout(200);
+  const r1 = await p.evaluate(() => ({ a: gpl(2, 3, 's', 0, 'i21'), b: gpl(2, 3, 's', 0, 'i28') }));
+  ok(r1.a.length === 1 && JSON.stringify(r1.a) === JSON.stringify(r1.b), 'çift tek kişiye yazılmadı: ' + JSON.stringify(r1));
+  /* Aİ'de elle değişiklik, kapat-aç: korunur */
+  await openAi(p);
+  await p.evaluate(() => { var f = S.ag.fx['2|3'].find(x => x.p === 11); f.s = true; f.sid = 'i9'; f.sr = 1; f.more = []; f.ns = 0; f.pend = 1; save() });
+  await openAi(p);
+  const kept = await p.evaluate(() => (S.ag.fx['2|3'].find(x => x.p === 11) || {}).sid);
+  eq(kept, 'i9');
+  /* Gün kutusunda (çizelgede) değişiklik: Aİ çizelgeyi gösterir */
+  await p.evaluate(() => { S.gp[pkey(2, 3, 's', 1, 'i9')] = [15]; save() });
+  await openAi(p);
+  const after = await p.evaluate(() => ({ y: (S.ag.fx['2|3'].find(x => x.p === 11) || {}).sid || null, o: (S.ag.fx['2|3'].find(x => x.p === 15) || {}).sid || null }));
+  eq(after, { y: null, o: 'i9' });
 });
 
 test('izin eşleşmesi: sunucu hesabı uygulanır, geçmiş günler değişmez', async (p) => {
