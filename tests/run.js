@@ -203,6 +203,29 @@ test('Aİ: çift okul kutusu önizlemeden sonra kaldırılınca okullar ayrılı
   ok(!b.some(f => [f.sid].concat(f.more).includes(T.A[0]) && [f.sid].concat(f.more).includes(T.A[1])), 'kutu kalkınca hâlâ aynı kişide');
 });
 
+test('Aİ: eklenen çift okul silinmedikçe sonraki günlerde işaretli gelir; o gün kaldırılırsa geri gelmez', async (p) => {
+  /* Salı (D=1) çift eklenir */
+  await openAi(p);
+  await p.evaluate(() => { document.querySelector('#agpa').value = T.A[0]; document.querySelector('#agpb').value = T.A[1]; document.querySelector('.agpadd').click() });
+  const id = await p.evaluate(() => T.A[0] + '+' + T.A[1]);
+  const on = async (d) => { await p.evaluate((d) => { window.D = d }, d); await openAi(p); return await p.evaluate(() => { var c = document.querySelector('.agpr input'); return { box: !!c && c.checked, dp: (S.ag.dp[wk + '|' + D] || []).slice() } }) };
+  const d0 = await p.evaluate(() => ({ box: document.querySelector('.agpr input').checked }));
+  ok(d0.box, 'eklendiği gün işaretli değil');
+  const d1 = await on(0); ok(!d1.box, 'önceki güne (Pazartesi) de işaretlendi');
+  const d2 = await on(2); ok(d2.box && d2.dp.includes(id), 'sonraki gün (Çarşamba) işaretli gelmedi');
+  /* Çarşamba önizlemede iki okul tek kişide */
+  await setB(p, 2); const L = await preview(p); const T2 = await p.evaluate(() => T);
+  ok(L.some(f => [f.sid].concat(f.more).includes(T2.A[0]) && [f.sid].concat(f.more).includes(T2.A[1])), 'sonraki günde okullar birleşmedi');
+  /* Perşembe kutu kaldırılır; kapatıp açınca kaldırılmış kalır */
+  await on(3); await p.locator('.agpr input').first().uncheck(); await p.waitForTimeout(100);
+  const d3 = await on(3); ok(!d3.box, 'kaldırılan kutu yeniden işaretlendi');
+  const d4 = await on(4); ok(d4.box, 'Cuma işaretli gelmedi');
+  /* Çift silinince sonraki haftada gelmez */
+  await p.evaluate(() => { document.querySelector('.agpr button').click() });
+  const nx = await p.evaluate(() => { if (wk + 1 >= S.w.length) return null; wk = wk + 1; window.D = 0; return true });
+  if (nx) { await openAi(p); const r = await p.evaluate(() => ({ n: document.querySelectorAll('.agpr input').length, dp: S.ag.dp[wk + '|' + D] || [] })); eq(r.n, 0, 'silinen çift listede'); ok(!r.dp.length, 'silinen çift işaretlendi') }
+});
+
 test('Aİ: nokta komutu tam kadro yapar, kişi sayısını eşitler', async (p) => {
   await openAi(p); await setB(p, 4); await preview(p);
   await cmd(p, 'Ahmet Yesevi Akif Aykut Batuhan Eyüp çalışacak');
