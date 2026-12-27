@@ -570,6 +570,28 @@ test('Aİ: Uygula sonrası yeni çift işaretlenince Önizle çifti tek kişiye 
   eq(after, { y: null, o: 'i9' });
 });
 
+test('Kişi değişti: isim değişince sorar; yeni kişi seçilirse eski geçmiş pasif satıra taşınır, yeni kişi boş başlar; düzeltme hiçbir şeyi değiştirmez', async (p) => {
+  const r = await p.evaluate(async () => { while (S.w.length < 3) S.w.push(S.w[0].map(x => x.map(() => ''))); fitN();
+    for (var w = 0; w < 3; w++) for (var d = 0; d < 7; d++) S.w[w][2][d] = '';
+    S.names[2] = 'Eski Kişi'; S.codes[2] = '30/63'; S.w[0][2][0] = '1'; S.w[0][2][1] = '2'; S.w[2][2][3] = '1';
+    var id = nid(); S.gi.t[1].push({ id: id, t: 'Ayr Nokta', off: false }); S.gl[lkey(0, 1, 't', 1)] = [id]; S.gp[pkey(0, 1, 't', 1, id)] = [2]; S.ri['2|2|5'] = 'I'; S.w[2][2][5] = 'I';
+    var n0 = N; save(); tab = 'per'; show(); buildNames();
+    var inp = () => [...document.querySelectorAll('#names input[type=text]')].find(x => x.value === 'Eski Kişi' || x.value === 'Eski Kişii' || x.value === 'Yeni Kişi');
+    var a = inp(); a.onfocus(); a.value = 'Eski Kişii'; a.oninput(); a.onchange();
+    var dlg1 = !!document.querySelector('.wdlg'); document.querySelector('.wdlg .c').click(); var fix = { n: N, w: S.w[0][2][0], nm: S.names[2] };
+    a = inp(); a.onfocus(); a.value = 'Yeni Kişi'; a.oninput(); a.onchange();
+    var b0d = S.b0 || '2026-09-21'; document.querySelector('#chd').value = isoD(2, 0); document.querySelector('.wdlg .d').click();
+    var q = N - 1; var out = { dlg1, fix, n0, n: N, q, pas: !!S.pas[q], qn: S.names[q], qc: S.codes[q], qw: [S.w[0][q][0], S.w[0][q][1]], iw: [S.w[0][2][0], S.w[0][2][1], S.w[2][2][3], S.w[2][2][5]],
+      gp: S.gp[pkey(0, 1, 't', 1, id)], nm: S.names[2], code: S.codes[2], rows: [...document.querySelectorAll('#names > label input[type=text]:not([placeholder="30/.."])')].length,
+      pasl: !!document.querySelector('#names .pasl') };
+    wk = 2; agOpen(3); await new Promise(z => setTimeout(z, 200)); out.ai = ((S.ag.fx || {})['2|3'] || []).some(f => f.p === q) || [...document.querySelectorAll('.agov *')].some(e => e.children.length === 0 && /Eski Kişii/.test(e.textContent)) ? 1 : -1; document.querySelectorAll('.agov').forEach(x => x.remove()); tab = 'per'; show(); buildNames();
+    document.querySelector('#names .pasl button').click(); out.act = !S.pas[q]; return out });
+  ok(r.dlg1, 'isim değişince soru çıkmadı'); eq(r.fix.n, r.n0); eq(r.fix.w, '1'); eq(r.fix.nm, 'Eski Kişii');
+  eq(r.n, r.n0 + 1); ok(r.pas, 'eski kişi pasif değil'); eq(r.qn, 'Eski Kişii'); eq(r.qc, '30/63'); eq(r.qw, ['1', '2']);
+  eq(r.iw, ['', '', '1', '']); eq(r.gp, [r.q]); eq(r.nm, 'Yeni Kişi'); eq(r.code, '30/63');
+  ok(r.pasl, 'Pasif kişiler bölümü yok'); eq(r.ai, -1); ok(r.act, 'Aktif et çalışmadı');
+});
+
 test('izin eşleşmesi: sunucu hesabı uygulanır, geçmiş günler değişmez', async (p) => {
   const r = await p.evaluate(() => {
     var now = new Date(), cw = -1; for (var w = 0; w < S.w.length; w++) { var a = isoD(w, 0), b = isoD(w, 6), t = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2); if (a <= t && t <= b) cw = w }
