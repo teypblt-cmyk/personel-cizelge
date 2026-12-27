@@ -592,6 +592,21 @@ test('Kişi değişti: isim değişince sorar; yeni kişi seçilirse eski geçmi
   ok(r.pasl, 'Pasif kişiler bölümü yok'); eq(r.ai, -1); ok(r.act, 'Aktif et çalışmadı');
 });
 
+test('Dönüşümlü nokta: dilimlere ayrı ekip; kişiler bölge noktasında kalır; WhatsApp dilim dilim; sayım ve saat dilimi raporu', async (p) => {
+  const r = await p.evaluate(() => { var d = 0, yb = S.gi.t[1][0].id, id = nid(); S.gi.t[2] = S.gi.t[2] || []; S.gi.t[2].push({ id: id, t: 'Dön Nokta', off: false, dn: true });
+    for (var q = 0; q < N; q++) S.w[wk][q][d] = ''; [1, 2, 3, 4].forEach(q => S.w[wk][q][d] = '2');
+    S.gl[lkey(wk, d, 't', 1)] = [yb]; S.gp[pkey(wk, d, 't', 1, yb)] = [1, 2, 3, 4]; S.gl[lkey(wk, d, 't', 2)] = [id]; save(); tab = 'gv'; show();
+    var rec = () => [...document.querySelectorAll('#gvd0 .rec')].find(x => /Dön Nokta/.test(x.textContent));
+    var e = rec(); var t1 = e.querySelectorAll('.dst'); t1[0].value = '15:00-17:30'; t1[0].onchange(); e = rec(); t1 = e.querySelectorAll('.dst'); t1[1].value = '17:30-20:00'; t1[1].onchange();
+    var pick = (j, v) => { var e2 = rec(); e2.querySelectorAll('.ppk')[j].click(); e2.querySelector('[data-a="pick"][data-v="' + v + '"]').click() };
+    pick(0, 1); pick(0, 2); pick(1, 3); pick(1, 4);
+    var txt = buildText(wk, d), F = pvFacts().filter(f => f.v.nokta === 'Dön Nokta').map(f => f.p + '@' + f.v.saat).sort();
+    return { gs: S.gs[pkey(wk, d, 't', 2, id)], gp: gpl(wk, d, 't', 2, id).slice().sort(), yb: gpl(wk, d, 't', 1, yb), txt, F, n1: pn(1), n3: pn(3), c: gcount('t', 2, id, 1) } });
+  eq(r.gs.map(s => s.t + ':' + s.p.join(',')), ['15:00-17:30:1,2', '17:30-20:00:3,4']); eq(r.gp, [1, 2, 3, 4]); eq(r.yb, [1, 2, 3, 4]);
+  const sb = r.txt.slice(r.txt.lastIndexOf('----------')); ok(sb.indexOf(r.n1) > -1 && sb.indexOf('_(15:00-17:30)_') > sb.indexOf(r.n1) && sb.indexOf(r.n3) > sb.indexOf('_(15:00-17:30)_') && sb.indexOf('_(17:30-20:00)_') > sb.indexOf(r.n3), 'WhatsApp sırası yanlış:\n' + sb);
+  eq(r.F, ['1@15:00-17:30', '2@15:00-17:30', '3@17:30-20:00', '4@17:30-20:00']); eq(r.c, 1);
+});
+
 test('izin eşleşmesi: sunucu hesabı uygulanır, geçmiş günler değişmez', async (p) => {
   const r = await p.evaluate(() => {
     var now = new Date(), cw = -1; for (var w = 0; w < S.w.length; w++) { var a = isoD(w, 0), b = isoD(w, 6), t = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2); if (a <= t && t <= b) cw = w }
