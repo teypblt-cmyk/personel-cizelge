@@ -607,6 +607,20 @@ test('Dönüşümlü nokta: dilimlere ayrı ekip; kişiler bölge noktasında ka
   eq(r.F, ['1@15:00-17:30', '2@15:00-17:30', '3@17:30-20:00', '4@17:30-20:00']); eq(r.c, 1);
 });
 
+test('Serbest liste: sayılar eşitse en uzun süredir gitmeyen üstte ve "★ sıradaki"; rozet yalnızca sayı', async (p) => {
+  const r = await p.evaluate(() => { while (S.w.length < 3) S.w.push(S.w[0].map(x => x.map(() => ''))); fitN();
+    var a = nid(), b = nid(); S.gi.t[2] = [{ id: a, t: 'Eş A', off: false }, { id: b, t: 'Eş B', off: false }];
+    Object.keys(S.gl).forEach(k => { if (k.split('|')[2] === 't') delete S.gl[k] }); S.gp = {};
+    var put = (w, d, id, ps) => { var lk = lkey(w, d, 't', 2); S.gl[lk] = (S.gl[lk] || []).concat([id]); S.gp[pkey(w, d, 't', 2, id)] = ps };
+    put(0, 1, a, [3]); put(1, 5, a, [1]); put(0, 2, b, [1]); put(1, 1, b, [3]);
+    wk = 2; var d = 0; for (var q = 0; q < N; q++) S.w[2][q][d] = ''; [1, 3].forEach(q => S.w[2][q][d] = '1');
+    S.gl[lkey(2, d, 't', 2)] = [a]; save(); buildGV();
+    var rec = [...document.querySelectorAll('#gvd0 .reg.g3 .rec')].find(x => /Eş A/.test(x.textContent));
+    var bs = [...rec.querySelectorAll('[data-a="pick"]')];
+    return { ord: bs.map(x => +x.dataset.v), top: bs[0].querySelector('.fago').textContent, pill: bs[0].querySelector('.ftot').textContent } });
+  eq(r.ord, [3, 1]); ok(/sıradaki/.test(r.top), 'sıradaki işareti yok: ' + r.top); eq(r.pill, '2');
+});
+
 test('izin eşleşmesi: sunucu hesabı uygulanır, geçmiş günler değişmez', async (p) => {
   const r = await p.evaluate(() => {
     var now = new Date(), cw = -1; for (var w = 0; w < S.w.length; w++) { var a = isoD(w, 0), b = isoD(w, 6), t = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2); if (a <= t && t <= b) cw = w }
